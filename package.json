@@ -1,0 +1,21 @@
+{
+  "name": "real-time-call",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "postinstall": "pnpm --filter @rtc/shared-types build",
+    "dev": "pnpm run --parallel dev:backend dev:web",
+    "dev:backend": "pnpm --filter @rtc/backend dev",
+    "dev:web": "pnpm --filter @rtc/web-sender dev",
+    "build": "pnpm run -r build",
+    "lint": "eslint apps/backend/src apps/web-sender/src packages/shared-types/src --config eslint.config.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "typescript-eslint": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
