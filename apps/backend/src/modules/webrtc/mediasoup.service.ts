@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import * as mediasoup from "mediasoup";
 import type { types as MediasoupTypes } from "mediasoup";
+import * as os from "os";
 
 const AUDIO_CODECS: MediasoupTypes.RouterRtpCodecCapability[] = [
   {
@@ -21,8 +22,23 @@ export class MediasoupService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(MediasoupService.name);
   private worker: MediasoupTypes.Worker | undefined;
 
+  private getLocalIp(): string {
+    const interfaces = os.networkInterfaces();
+    for (const devName in interfaces) {
+      const iface = interfaces[devName];
+      if (!iface) continue;
+      for (const alias of iface) {
+        if (alias.family === "IPv4" && alias.address !== "127.0.0.1" && !alias.internal) {
+          return alias.address;
+        }
+      }
+    }
+    return "127.0.0.1";
+  }
+
   getListenIps(): MediasoupTypes.TransportListenInfo[] {
-    const announcedIp = process.env.MEDIASOUP_ANNOUNCED_IP ?? "127.0.0.1";
+    const announcedIp = process.env.MEDIASOUP_ANNOUNCED_IP ?? this.getLocalIp();
+    this.logger.debug(\`Mediasoup using announced IP: \${announcedIp}\`);
     return [
       {
         ip: "0.0.0.0",
@@ -52,17 +68,10 @@ export class MediasoupService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleDestroy(): Promise<void> {
     this.worker?.close();
-    this.worker = undefined;
   }
 
   async createRouter(): Promise<MediasoupTypes.Router> {
-    if (!this.worker) {
-      throw new Error("mediasoup Worker not ready");
-    }
-    const router = await this.worker.createRouter({
-      mediaCodecs: AUDIO_CODECS,
-    });
-    this.logger.debug(`Router created: ${router.id}`);
-    return router;
+    if (!this.worker) throw new Error("Worker not initialized");
+    return this.worker.createRouter({ mediaCodecs: AUDIO_CODECS });
   }
 }
